@@ -1,0 +1,48 @@
+name: Build Paradox OS ISO
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - name: Init Keyring & Install Build Dependencies
+        run: |
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm --needed \
+            archiso git squashfs-tools libisoburn mtools dosfstools \
+            syslinux grub efibootmgr arch-install-scripts libarchive \
+            cdrtools unzip zstd
+
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Extract Zip & Fix Permissions
+        run: |
+          unzip -o archiso-profile.zip -d .
+          mkdir -p archiso-profile/airootfs/root
+          cp archiso-profile/airootfs/usr/local/bin/customize_airootfs.sh \
+             archiso-profile/airootfs/root/customize_airootfs.sh
+          chmod +x archiso-profile/profiledef.sh
+          chmod +x archiso-profile/airootfs/root/customize_airootfs.sh
+          chmod +x archiso-profile/airootfs/usr/local/bin/pxc || true
+          chmod +x archiso-profile/airootfs/usr/local/bin/paradox-banner || true
+
+      - name: Build ISO
+        run: |
+          mkdir -p out work
+          mkarchiso -v -w ./work -o ./out ./archiso-profile
+
+      - name: Upload ISO Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: paradox-os-wraith-iso
+          path: out/*.iso
