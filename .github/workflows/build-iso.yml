@@ -12,12 +12,12 @@ jobs:
       image: archlinux:latest
       options: --privileged
     steps:
-      - name: Init Keyring & Install Build Dependencies
+      - name: Fix Keyring & Install Build Dependencies
         run: |
           pacman-key --init
+          pacman -Sy --noconfirm archlinux-keyring
           pacman-key --populate archlinux
-          pacman -Syu --noconfirm
-          pacman -S --noconfirm --needed \
+          pacman -Syu --noconfirm --needed \
             archiso git squashfs-tools libisoburn mtools dosfstools \
             syslinux grub efibootmgr arch-install-scripts libarchive \
             cdrtools unzip zstd
